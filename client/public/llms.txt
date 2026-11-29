@@ -1,19 +1,29 @@
 # Make-frame.com
 
-> Make-frame is a self-service photo frame generator for events. Organizers upload branded PNG frames; attendees add their photo on a public page (or an embedded iframe) and share the result. Agents can set up an account through a REST API with an API key (MCP connector coming).
+> Make-frame is a self-service photo frame generator for events. Organizers add branded frames; attendees add their photo on a public page (or an embedded iframe) and share the result. The recommended way for AI agents to work with an account is the MCP server (OAuth, no keys). A REST API with API keys remains available for scripts.
+
+## Connect an AI assistant (MCP)
+- MCP server: https://app.make-frame.com/mcp (remote, Streamable HTTP). Auth: OAuth 2.1 with PKCE and dynamic client registration. The user signs in to Make-frame and clicks Allow; no API key is involved. Connected apps are listed and can be disconnected in the app under Admin → AI Assistant & API.
+- Verified clients: Claude (web/desktop: Plugins → Add → Add custom connector), ChatGPT (Developer mode → Apps → Create app, OAuth). Also works in Claude Code, Cursor and VS Code.
+- Tools: get_overview, get_help, get_design_guide, get_usage, list_frames, validate_frame (returns a preview with a sample person), upload_frame, update_frame, delete_frame, upload_asset, get_theme, update_theme, get_texts, update_texts, update_profile, set_banner. Prompt: setup_event_page.
+- Frames can be sent as SVG; Make-frame renders them to PNG server-side, so no file hosting is needed. PNG is still accepted. Upload logos once with upload_asset and reference the returned URL.
+- Expected behaviour: start with get_overview, read get_design_guide before making frames, interview the user about the event, propose 2–3 style directions, wait for an OK, validate every frame, delete only after an explicit yes.
+- Not possible via MCP or API: purchases, plan changes, payment data, attendee photos.
 
 ## Start here
 - [Frame design guide](https://app.make-frame.com/api/v1/design-guide): sizes, transparent photo area, safe zones, badge rules. Read before creating frames.
+- [User guide for agents](https://app.make-frame.com/api/v1/help): how Make-frame works (plans, badge, embedding, troubleshooting); `?topic=` for one section.
 - [OpenAPI (API v1)](https://app.make-frame.com/api/v1/openapi.json): all endpoints, schemas, errors.
 - [Pricing](https://make-frame.com/#pricing): Free 200 frames/month with a small Make-frame badge; Extra Frame Packages (never expire, badge-free); Premium $69/month or $414/year, 750 frames/month, rollover, no badge, 35% off packages.
 - [FAQ](https://make-frame.com/faq)
 
-## Using the API
-- Base URL: https://app.make-frame.com/api/v1 — header `Authorization: Bearer mf_live_...`. Keys are created in the app under Admin → Integrations & API (all plans).
+## Using the REST API (alternative, for scripts)
+- Base URL: https://app.make-frame.com/api/v1 — header `Authorization: Bearer mf_live_...`. Keys are created in the app under Admin → AI Assistant & API (advanced section, all plans).
 - First call: `GET /overview` (plan, remaining frames, public page URL, embed code, setup checklist). Then `GET /design-guide`.
 - Content: `PUT /theme` (8 keys: primaryColor, secondaryColor, backgroundColor, textColor, borderColor, iconColor, fontFamily, borderRadius), `PUT /texts` (known keys only; `GET /texts` lists them), `PUT /banner`, `PUT /profile`.
 - Frames: `POST /frames` with `name`, `type` (square | story | profile) and `image_url` or `image_base64` (PNG with a transparent photo area); `POST /frames/validate` to check without saving; `PATCH /frames/{id}`; `DELETE /frames/{id}` with `confirm: true`.
 - Rules: deletes and resets need `confirm: true`; no purchases or plan changes via API; 60 requests/min, 10 uploads/min per key.
+- No key needed: `GET /design-guide`, `GET /help`, `GET /openapi.json`.
 
 ## Product facts
 - Public page: https://app.make-frame.com/{public_slug}; embed: `?embed=true` inside an auto-resizing iframe.
