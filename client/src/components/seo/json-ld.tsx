@@ -40,16 +40,10 @@ export function SoftwareApplicationJsonLd() {
       "Social media optimized output",
       "Real-time preview",
       "Event branding customization",
-      "Iframe integration"
+      "Iframe integration",
+      "AI assistant setup via Claude or ChatGPT (MCP connector)"
     ],
-    "screenshot": "https://make-frame.com/og-image.png",
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.8",
-      "ratingCount": "127",
-      "bestRating": "5",
-      "worstRating": "1"
-    }
+    "screenshot": "https://make-frame.com/opengraph.png"
   };
 
   return <JsonLd data={data} />;
@@ -70,8 +64,8 @@ export function OrganizationJsonLd() {
       "url": "https://make-frame.com/contacts"
     },
     "sameAs": [
-      "https://twitter.com/makeframe",
-      "https://linkedin.com/company/makeframe"
+      "https://x.com/makeframecom",
+      "https://www.linkedin.com/company/make-frame/"
     ]
   };
 

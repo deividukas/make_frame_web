@@ -5,6 +5,7 @@ import { z } from "zod";
 import { insertResourceSchema, insertSeoMetadataSchema, insertLandingPageSchema } from "@shared/schema";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { registerImageOptimizationRoutes } from "./image-optimizer";
+import { registerBotRoutes } from "./seo";
 
 const defaultContent = {
   navigation: {
@@ -155,7 +156,9 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  
+  // Server-rendered HTML for search engines, social previews and AI crawlers.
+  registerBotRoutes(app);
+
   // Get site content - auto-seeds with defaults if not found
   app.get("/api/content", async (req, res) => {
     try {
@@ -355,106 +358,6 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error generating sitemap:", error);
       res.status(500).send("Error generating sitemap");
-    }
-  });
-
-  // ============ SEO META FOR BOTS ============
-
-  const escapeHtml = (value: string): string =>
-    String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-
-  
-  app.get("/resources/:slug", async (req, res, next) => {
-    const userAgent = req.headers['user-agent'] || '';
-    const isBot = /googlebot|bingbot|slurp|duckduckbot|baiduspider|yandexbot|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegram|discord/i.test(userAgent);
-    
-    if (!isBot) {
-      return next();
-    }
-    
-    try {
-      const resource = await storage.getResourceBySlug(req.params.slug);
-      if (!resource || !resource.isPublished) {
-        return next();
-      }
-      
-      const baseUrl = "https://make-frame.com";
-      const rawTitle = resource.metaTitle || resource.title;
-      const rawDescription = resource.metaDescription || resource.excerpt || '';
-      const rawImage = resource.featuredImage || '/opengraph.png';
-      const image = rawImage.startsWith("/") ? `${baseUrl}${rawImage}` : rawImage;
-      const url = `${baseUrl}/resources/${resource.slug}`;
-
-      res.setHeader("Link", `<${url}>; rel="canonical"`);
-      
-      const safeTitle = escapeHtml(rawTitle);
-      const safeDescription = escapeHtml(rawDescription);
-      const safeHeadline = escapeHtml(resource.title);
-      // Article body is admin-authored HTML (rendered raw on the client too); only strip scripts for the bot view.
-      const safeContent = String(resource.content ?? "").replace(/<script[\s\S]*?<\/script>/gi, "");
-      
-      const jsonLd = {
-        "@context": "https://schema.org",
-        "@type": "Article",
-        "headline": resource.title,
-        "description": rawDescription,
-        "image": image || undefined,
-        "datePublished": resource.publishedAt,
-        "dateModified": resource.updatedAt,
-        "author": {
-          "@type": "Organization",
-          "name": "Make-frame",
-          "url": baseUrl
-        },
-        "publisher": {
-          "@type": "Organization",
-          "name": "Make-frame",
-          "url": baseUrl
-        },
-        "mainEntityOfPage": {
-          "@type": "WebPage",
-          "@id": url
-        }
-      };
-      
-      const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${safeTitle} | Make-frame</title>
-  <meta name="description" content="${safeDescription}">
-  <meta property="og:type" content="article">
-  <meta property="og:title" content="${safeTitle}">
-  <meta property="og:description" content="${safeDescription}">
-  <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${escapeHtml(image)}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${safeTitle}">
-  <meta name="twitter:description" content="${safeDescription}">
-  <meta name="twitter:image" content="${escapeHtml(image)}">
-  <link rel="canonical" href="${url}">
-  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
-</head>
-<body>
-  <article>
-    <h1>${safeHeadline}</h1>
-    <div>${safeContent}</div>
-  </article>
-</body>
-</html>`;
-      
-      res.send(html);
-    } catch (error) {
-      console.error("Error serving bot content:", error);
-      next();
     }
   });
 
